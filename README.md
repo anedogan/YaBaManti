@@ -1,0 +1,96 @@
+# YaBa Mantı — Mobil Öncelikli Web Sitesi
+
+Gümüşhane Valilik Yokuşu'ndaki **YaBa Mantı** için hazırlanmış, telefon öncelikli sipariş ve tanıtım sitesi. Tek dosyalık eski siteden bağımsızdır; onu değiştirmez.
+
+## Hızlı başlangıç
+
+- **Bilgisayarda:** `index.html` dosyasına çift tıkla.
+- **Telefonda / yayında:** klasörü olduğu gibi herhangi bir statik sunucuya yükle (Netlify, Vercel, GitHub Pages, cPanel, Plesk…).
+- **Yerel test sunucusu:**
+
+```powershell
+cd "C:\Users\ASUS\Downloads\YaBa-Manti-Yeni"
+python -m http.server 8080
+# Tarayıcıda: http://localhost:8080
+```
+
+> Not: `http://localhost` veya HTTPS üzerinde açıldığında service worker (çevrimdışı önbellek) devreye girer. Dosyayı doğrudan `file://` ile açmak da sorunsuz çalışır.
+
+## Klasör yapısı
+
+```
+YaBa-Manti-Yeni/
+├─ index.html            Sayfa iskeleti, gerçek işletme bilgileri, JSON-LD
+├─ style.css             Mobil öncelikli tasarım sistemi
+├─ app.js                Menü, sepet, sipariş, canlı açık/kapalı durumu
+├─ manifest.webmanifest  Ana ekrana ekleme (PWA) ayarları
+├─ sw.js                 Çevrimdışı önbellek (service worker)
+├─ *.webp / *.jpg / *.png  Gerçek ürün fotoğrafları, logo, harita, ikonlar
+├─ *.woff2               Yerel fontlar (YaBa Display, Onest)
+└─ README.md
+```
+
+Tüm dosyalar aynı klasörde (düz yapı) durur; alt klasör yoktur. Böylece GitHub'da depo köküne yüklendiğinde adresler birebir çalışır.
+
+## GitHub Pages'e yükleme
+
+1. GitHub'da depoyu aç → **Add file → Upload files**.
+2. Bu klasördeki dosyaları (klasörü değil, dosyaları) seçip sürükle: `index.html`, `style.css`, `app.js`, `sw.js`, `manifest.webmanifest`, tüm görseller/ikonlar/fontlar ve `README.md`.
+3. **Commit changes** → Pages birkaç dakikada yayına alır.
+4. Siteyi bir kez **Ctrl+F5** ile (veya gizli pencerede) aç; eski önbellek kalırsa ikinci yenilemede düzelir.
+
+## Neler var?
+
+- **Canlı açık/kapalı durumu:** İstanbul saatine göre hesaplanır. Hafta içi ve Cumartesi 09.00–21.00 açık, Pazar kapalı. Çalışma saatleri tablosunda bugün vurgulanır.
+- **Menü:** Arama, yatay kaydırmalı kategori çipleri ve 2 sütunlu ürün ızgarası. Ürün detayında porsiyon seçimi ve adet vardır.
+- **Tepsi (sepet):** `localStorage` ile kalıcıdır. Mobilde alttan açılan sayfa, masaüstünde sağ çekmece.
+- **Kurye göstergesi:** Adrese teslimde 2 tabak ve üzeri siparişte "Kurye bizden" ilerleme çubuğu. Mantı porsiyonları, etli sarma, zeytinyağlı sarma (porsiyon) ve öğrenci menüsü tabak sayılır.
+- **WhatsApp sipariş:** Ad Soyad zorunlu, adrese teslimde adres zorunlu. Sipariş mesajı hazırlanır ve `wa.me/905332073929` üzerinden açılır. Açılmazsa mesaj panoya kopyalanır; "Mesajı kopyala" ve "Ara" yedekleri vardır.
+- **PWA:** Manifest + service worker + ana ekran ikonları.
+
+## İçerik güncelleme
+
+### Fiyat / menü değişikliği
+
+`app.js` içindeki `URUNLER` listesini düzenle:
+
+```js
+{
+  id: 'manti', ad: 'Mantı', kat: 'sicak', resim: 'manti.webp',
+  aciklama: '...',
+  secenekler: [
+    { id: 'hafif', ad: 'Hafif tabak', fiyat: 330, tabak: 1 },
+    { id: 'tam',   ad: 'Tam porsiyon', fiyat: 400, tabak: 1, varsayilan: true },
+    { id: 'bol',   ad: 'Bol kepçe', fiyat: 450, tabak: 1 }
+  ]
+}
+```
+
+- `fiyat`: TL cinsinden tam sayı.
+- `birim: 'kg'`: adet "kg" olarak yazılır, tabak sayılmaz.
+- `tabak: 1`: kurye sayacına ekler.
+- `kat`: `sicak`, `borek`, `icecek` veya `firsat`.
+- `anahtar`: (isteğe bağlı) aramada ek kelimeler; örn. "börek" yazınca "Su Böreği"nin bulunması için.
+
+### Telefon / adres / çalışma saati
+
+`app.js` en üstteki `AYAR` nesnesini, ayrıca `index.html` içindeki `tel:`, `wa.me`, harita ve JSON-LD bağlantılarını güncelle.
+
+### Güncellemelerin kullanıcılara ulaşması
+
+Service worker statik dosyaları önbellekten hemen verip arka planda ağdan tazeler (stale-while-revalidate). Bu yüzden yeni bir görsel veya CSS değişikliği ilk yenilemede arka planda önbelleğe yazılır, bir sonraki açılışta görünür. Yeni bir dosya eklediğinde `sw.js` içindeki `CEKIRDEK` listesine de ekle; temiz bir yenileme için `SURUM` değerini artır (`yaba-v2` → `yaba-v3`).
+
+### Ürün fotoğrafı ekleme
+
+Kare, arka planı şeffaf (veya koyu zeminli kesik) bir görseli bu klasörün içine koyup ürün tanımına `resim: 'dosya.webp'` ekle; aynı dosyayı `sw.js` içindeki `CEKIRDEK` listesine de yaz. `resim` yoksa ürün otomatik olarak harfli renkli kartla gösterilir.
+
+## Erişilebilirlik ve performans notları
+
+- `lang="tr"`, "İçeriğe geç" bağlantısı, aria etiketleri, `focus-visible` stilleri, Escape/backdrop ile kapanan diyaloglar.
+- `prefers-reduced-motion` desteği; hareket azaltılmışsa animasyonlar durur.
+- Giriş alanları 16px (iOS otomatik yakınlaştırmayı engeller).
+- Görseller WebP, fontlar yerel ve `font-display: swap`; hero görseli preload edilir.
+
+## Teknik not
+
+Sipariş, sunucu gerektirmeyen **WhatsApp yönlendirmesi** ile çalışır. Sipariş kaydı tutulmaz; müşteri mesajı WhatsApp'ta gönderir. Otomatik sipariş takibi veya ödeme altyapısı bilinçli olarak yoktur.
