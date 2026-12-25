@@ -3,7 +3,7 @@
    - Sayfa istekleri: önce ağ, olmazsa önbellekteki index.html
    - Statik dosyalar (css/js/görsel/font): önce önbellekten hemen ver, arka planda ağdan tazele (stale-while-revalidate)
    Sürüm değişince eski önbellekler activate sırasında silinir. */
-const SURUM = 'yaba-v2';
+const SURUM = 'yaba-v3';
 const CEKIRDEK = [
   './',
   './index.html',
